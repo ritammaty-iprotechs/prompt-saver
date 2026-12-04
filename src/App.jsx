@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import DefaultPromptManager from './components/DefaultPromptManager'
 import ContextBox from './components/ContextBox'
 import ContentBox from './components/ContentBox'
 import FinalPreview from './components/FinalPreview'
 import SavedList from './components/SavedList'
+import Toast from './components/Toast'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { buildFinalPrompt } from './utils/buildFinalPrompt'
 import { createId } from './utils/id'
@@ -42,6 +43,23 @@ function App() {
   })
   const [content, setContent] = useState('')
   const [context, setContext] = useState('')
+  const [toast, setToast] = useState({ message: '', type: 'info' })
+  const toastTimerRef = useRef(null)
+
+  /**
+   * Shows a toast message for 2.5 seconds.
+   * @param {string} message - Message to show.
+   * @param {'info'|'error'} [type='info'] - Toast style.
+   */
+  function showToast(message, type = 'info') {
+    setToast({ message, type })
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current)
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setToast({ message: '', type: 'info' })
+    }, 2500)
+  }
 
   const activeDefault =
     defaults.find((item) => item.id === settings.selectedDefaultId) || defaults[0] || null
@@ -143,10 +161,15 @@ function App() {
         </div>
 
         <div className="flex flex-col gap-6">
-          <FinalPreview finalPrompt={finalPrompt} />
+          <FinalPreview
+            finalPrompt={finalPrompt}
+            onCopied={() => showToast('Copied!')}
+          />
           <SavedList />
         </div>
       </main>
+
+      <Toast message={toast.message} type={toast.type} />
     </div>
   )
 }
