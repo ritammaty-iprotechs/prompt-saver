@@ -40,6 +40,7 @@ function App() {
     useContext: false,
   })
   const [content, setContent] = useState('')
+  const [context, setContext] = useState('')
 
   const activeDefault =
     defaults.find((item) => item.id === settings.selectedDefaultId) || defaults[0] || null
@@ -93,6 +94,14 @@ function App() {
     }
   }
 
+  /**
+   * Turns the optional context box ON or OFF and saves it in settings.
+   * @param {boolean} nextValue - New toggle state.
+   */
+  function handleToggleContext(nextValue) {
+    setSettings((prev) => ({ ...prev, useContext: nextValue }))
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
@@ -116,7 +125,12 @@ function App() {
             onEdit={handleEditDefault}
             onDelete={handleDeleteDefault}
           />
-          <ContextBox />
+          <ContextBox
+            enabled={Boolean(settings.useContext)}
+            onToggle={handleToggleContext}
+            value={context}
+            onChange={setContext}
+          />
           <ContentBox value={content} onChange={setContent} />
         </div>
 
