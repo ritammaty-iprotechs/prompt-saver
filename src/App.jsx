@@ -5,6 +5,7 @@ import ContentBox from './components/ContentBox'
 import FinalPreview from './components/FinalPreview'
 import SavedList from './components/SavedList'
 import { useLocalStorage } from './hooks/useLocalStorage'
+import { buildFinalPrompt } from './utils/buildFinalPrompt'
 import { createId } from './utils/id'
 
 const SEED_DEFAULT_TEXT = `- Follow step by step.
@@ -44,6 +45,13 @@ function App() {
 
   const activeDefault =
     defaults.find((item) => item.id === settings.selectedDefaultId) || defaults[0] || null
+
+  const finalPrompt = buildFinalPrompt({
+    defaultText: activeDefault ? activeDefault.text : '',
+    context,
+    useContext: Boolean(settings.useContext),
+    content,
+  })
 
   /**
    * Updates the selected default prompt ID in settings.
@@ -135,7 +143,7 @@ function App() {
         </div>
 
         <div className="flex flex-col gap-6">
-          <FinalPreview />
+          <FinalPreview finalPrompt={finalPrompt} />
           <SavedList />
         </div>
       </main>
