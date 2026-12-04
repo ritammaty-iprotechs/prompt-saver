@@ -37,6 +37,7 @@ function createSeedDefaults() {
  */
 function App() {
   const [defaults, setDefaults] = useLocalStorage('ps_defaults', createSeedDefaults)
+  const [savedPrompts, setSavedPrompts] = useLocalStorage('ps_saved', [])
   const [settings, setSettings] = useLocalStorage('ps_settings', {
     selectedDefaultId: '',
     useContext: false,
@@ -128,6 +129,56 @@ function App() {
     setSettings((prev) => ({ ...prev, useContext: nextValue }))
   }
 
+  /**
+   * Asks for a title and saves the current prompt to localStorage.
+   */
+  function handleSavePrompt() {
+    if (!finalPrompt.trim()) return
+    const defaultTitle = content.trim().slice(0, 40) || 'Untitled prompt'
+    const entered = window.prompt('Enter a title for this prompt:', defaultTitle)
+    if (entered === null) return
+
+    const newItem = {
+      id: createId(),
+      title: entered.trim() || defaultTitle,
+      defaultName: activeDefault ? activeDefault.name : '',
+      context: settings.useContext ? context : '',
+      content,
+      finalPrompt,
+      createdAt: Date.now(),
+    }
+
+    setSavedPrompts((prev) => [newItem, ...prev])
+    showToast('Prompt saved!')
+  }
+
+  /**
+   * Loads a saved prompt back into the editor boxes.
+   * @param {object} item - The saved prompt to load.
+   */
+  function handleLoadPrompt(item) {
+    setContent(item.content || '')
+    setContext(item.context || '')
+
+    const matchedDefault = defaults.find((d) => d.name === item.defaultName)
+    setSettings((prev) => ({
+      ...prev,
+      useContext: Boolean(item.context && item.context.trim()),
+      selectedDefaultId: matchedDefault ? matchedDefault.id : prev.selectedDefaultId,
+    }))
+    showToast('Prompt loaded!')
+  }
+
+  /**
+   * Deletes a saved prompt by ID.
+   * @param {string} id - The ID of the saved prompt to remove.
+   */
+  function handleDeleteSaved(id) {
+    setSavedPrompts((prev) => prev.filter((item) => item.id !== id))
+  }
+
+  const sortedSavedPrompts = [...savedPrompts].sort((a, b) => b.createdAt - a.createdAt)
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
@@ -164,8 +215,14 @@ function App() {
           <FinalPreview
             finalPrompt={finalPrompt}
             onCopied={() => showToast('Copied!')}
+            onSave={handleSavePrompt}
           />
-          <SavedList />
+          <SavedList
+            items={sortedSavedPrompts}
+            onLoad={handleLoadPrompt}
+            onDelete={handleDeleteSaved}
+            onCopied={() => showToast('Copied!')}
+          />
         </div>
       </main>
 
