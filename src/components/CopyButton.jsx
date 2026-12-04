@@ -1,33 +1,4 @@
-/**
- * Copies text to the clipboard with a fallback for older browsers.
- * @param {string} text - The text to copy.
- * @returns {Promise<boolean>} True if copy succeeded, false otherwise.
- */
-async function copyTextToClipboard(text) {
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch {
-      // Fall through to textarea fallback
-    }
-  }
-
-  try {
-    const textarea = document.createElement('textarea')
-    textarea.value = text
-    textarea.setAttribute('readonly', '')
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
-    document.body.appendChild(textarea)
-    textarea.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(textarea)
-    return ok
-  } catch {
-    return false
-  }
-}
+import { copyTextToClipboard } from '../utils/clipboard'
 
 /**
  * Button that copies the given text to the clipboard.
@@ -58,7 +29,7 @@ function CopyButton({ text, onCopied, label = 'Copy', className = '' }) {
       type="button"
       onClick={handleCopy}
       disabled={isEmpty}
-      className={`rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
+      className={`rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-indigo-500 dark:hover:bg-indigo-400 dark:focus-visible:ring-offset-slate-900 ${className}`}
     >
       {label}
     </button>

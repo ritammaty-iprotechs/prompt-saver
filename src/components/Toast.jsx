@@ -11,7 +11,7 @@ function Toast({ message, type = 'info' }) {
   const colorClasses =
     type === 'error'
       ? 'bg-red-600 text-white'
-      : 'bg-slate-900 text-white'
+      : 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
 
   return (
     <div

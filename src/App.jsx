@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import DefaultPromptManager from './components/DefaultPromptManager'
 import ContextBox from './components/ContextBox'
 import ContentBox from './components/ContentBox'
 import FinalPreview from './components/FinalPreview'
 import SavedList from './components/SavedList'
 import Toast from './components/Toast'
+import { copyTextToClipboard } from './utils/clipboard'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { buildFinalPrompt } from './utils/buildFinalPrompt'
 import { createId } from './utils/id'
@@ -90,7 +91,7 @@ function App() {
    * @param {string} message - Message to show.
    * @param {'info'|'error'} [type='info'] - Toast style.
    */
-  function showToast(message, type = 'info') {
+  const showToast = useCallback((message, type = 'info') => {
     setToast({ message, type })
     if (toastTimerRef.current) {
       clearTimeout(toastTimerRef.current)
@@ -98,7 +99,15 @@ function App() {
     toastTimerRef.current = setTimeout(() => {
       setToast({ message: '', type: 'info' })
     }, 2500)
-  }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current)
+      }
+    }
+  }, [])
 
   const activeDefault =
     defaults.find((item) => item.id === settings.selectedDefaultId) || defaults[0] || null
@@ -109,6 +118,26 @@ function App() {
     useContext: Boolean(settings.useContext),
     content,
   })
+
+  useEffect(() => {
+    /**
+     * Copies the final prompt when the user presses Ctrl+Enter or Cmd+Enter.
+     * @param {KeyboardEvent} event - Global keydown event.
+     */
+    async function handleKeyDown(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        if (!finalPrompt.trim()) return
+        event.preventDefault()
+        const ok = await copyTextToClipboard(finalPrompt)
+        if (ok) {
+          showToast('Copied!')
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [finalPrompt, showToast])
 
   /**
    * Updates the selected default prompt ID in settings.
@@ -278,12 +307,12 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Prompt Saver</h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Combine your daily rules with your new task in one click.
             </p>
           </div>
@@ -292,14 +321,14 @@ function App() {
             <button
               type="button"
               onClick={handleExportBackup}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Export
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Import
             </button>
