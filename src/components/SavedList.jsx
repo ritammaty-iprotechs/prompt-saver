@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import SavedItem from './SavedItem'
 
 /**
- * Shows the list of saved prompts (newest first) or an empty state message.
+ * Shows a search box and the list of saved prompts (newest first).
  * @param {object} props - Component props.
  * @param {Array} props.items - Array of saved prompt objects.
  * @param {Function} props.onLoad - Called when user clicks Load on an item.
@@ -10,20 +11,53 @@ import SavedItem from './SavedItem'
  * @returns {JSX.Element} The SavedList component.
  */
 function SavedList({ items, onLoad, onDelete, onCopied }) {
+  const [query, setQuery] = useState('')
+
+  const cleanQuery = query.trim().toLowerCase()
+  const filteredItems = cleanQuery
+    ? items.filter((item) => {
+        const titleMatch = (item.title || '').toLowerCase().includes(cleanQuery)
+        const contentMatch = (item.content || '').toLowerCase().includes(cleanQuery)
+        return titleMatch || contentMatch
+      })
+    : items
+
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-800">Saved Prompts</h2>
-        <span className="text-xs text-slate-500">{items.length} saved</span>
+        <span className="text-xs text-slate-500">
+          {filteredItems.length} of {items.length} saved
+        </span>
       </div>
+
+      {items.length > 0 && (
+        <div className="mt-3">
+          <label htmlFor="saved-search" className="sr-only">
+            Search saved prompts
+          </label>
+          <input
+            id="saved-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search saved prompts by title or task..."
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+          />
+        </div>
+      )}
 
       {items.length === 0 ? (
         <p className="mt-3 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-500">
           No saved prompts yet. Click &ldquo;Save prompt&rdquo; above to keep one here.
         </p>
+      ) : filteredItems.length === 0 ? (
+        <p className="mt-3 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-500">
+          No prompts match &ldquo;{query}&rdquo;.
+        </p>
       ) : (
         <ul className="mt-3 space-y-2.5">
-          {items.map((item) => (
+          {filteredItems.map((item) => (
             <SavedItem
               key={item.id}
               item={item}
