@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import DefaultPromptManager from './components/DefaultPromptManager'
 import ContextBox from './components/ContextBox'
 import ContentBox from './components/ContentBox'
@@ -38,6 +39,7 @@ function App() {
     selectedDefaultId: '',
     useContext: false,
   })
+  const [content, setContent] = useState('')
 
   const activeDefault =
     defaults.find((item) => item.id === settings.selectedDefaultId) || defaults[0] || null
@@ -115,7 +117,7 @@ function App() {
             onDelete={handleDeleteDefault}
           />
           <ContextBox />
-          <ContentBox />
+          <ContentBox value={content} onChange={setContent} />
         </div>
 
         <div className="flex flex-col gap-6">
