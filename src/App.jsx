@@ -3,13 +3,68 @@ import ContextBox from './components/ContextBox'
 import ContentBox from './components/ContentBox'
 import FinalPreview from './components/FinalPreview'
 import SavedList from './components/SavedList'
+import { useLocalStorage } from './hooks/useLocalStorage'
+import { createId } from './utils/id'
+
+const SEED_DEFAULT_TEXT = `- Follow step by step.
+- Explain in simple English.
+- Give the answer in key points.
+- Keep the same style as the existing codebase.
+- Add JSDoc (/** */) comments for every function.`
+
+/**
+ * Builds the starter list of default prompts on the first app open.
+ * @returns {Array} Array containing the starter "My Daily Rules" prompt.
+ */
+function createSeedDefaults() {
+  return [
+    {
+      id: createId(),
+      name: 'My Daily Rules',
+      text: SEED_DEFAULT_TEXT,
+      createdAt: Date.now(),
+    },
+  ]
+}
 
 /**
  * Main application component for Prompt Saver.
- * Renders the header and a responsive two-column layout.
+ * Manages state in localStorage and renders the two-column layout.
  * @returns {JSX.Element} The rendered App component.
  */
 function App() {
+  const [defaults, setDefaults] = useLocalStorage('ps_defaults', createSeedDefaults)
+  const [settings, setSettings] = useLocalStorage('ps_settings', {
+    selectedDefaultId: '',
+    useContext: false,
+  })
+
+  const activeDefault =
+    defaults.find((item) => item.id === settings.selectedDefaultId) || defaults[0] || null
+
+  /**
+   * Updates the selected default prompt ID in settings.
+   * @param {string} id - The ID of the chosen default prompt.
+   */
+  function handleSelectDefault(id) {
+    setSettings((prev) => ({ ...prev, selectedDefaultId: id }))
+  }
+
+  /**
+   * Adds a new default prompt and selects it right away.
+   * @param {{ name: string, text: string }} data - The name and text of the new default.
+   */
+  function handleAddDefault({ name, text }) {
+    const newItem = {
+      id: createId(),
+      name,
+      text,
+      createdAt: Date.now(),
+    }
+    setDefaults((prev) => [...prev, newItem])
+    setSettings((prev) => ({ ...prev, selectedDefaultId: newItem.id }))
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
@@ -25,7 +80,12 @@ function App() {
 
       <main className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
-          <DefaultPromptManager />
+          <DefaultPromptManager
+            defaults={defaults}
+            selectedId={activeDefault ? activeDefault.id : ''}
+            onSelect={handleSelectDefault}
+            onAdd={handleAddDefault}
+          />
           <ContextBox />
           <ContentBox />
         </div>
