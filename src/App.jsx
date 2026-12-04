@@ -65,6 +65,32 @@ function App() {
     setSettings((prev) => ({ ...prev, selectedDefaultId: newItem.id }))
   }
 
+  /**
+   * Updates an existing default prompt's name and text.
+   * @param {string} id - The ID of the default prompt to update.
+   * @param {{ name: string, text: string }} data - Updated name and text.
+   */
+  function handleEditDefault(id, { name, text }) {
+    setDefaults((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, name, text } : item))
+    )
+  }
+
+  /**
+   * Deletes a default prompt and picks the first remaining one if needed.
+   * @param {string} id - The ID of the default prompt to delete.
+   */
+  function handleDeleteDefault(id) {
+    const remaining = defaults.filter((item) => item.id !== id)
+    setDefaults(remaining)
+    if (activeDefault && activeDefault.id === id) {
+      setSettings((prev) => ({
+        ...prev,
+        selectedDefaultId: remaining[0] ? remaining[0].id : '',
+      }))
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
@@ -85,6 +111,8 @@ function App() {
             selectedId={activeDefault ? activeDefault.id : ''}
             onSelect={handleSelectDefault}
             onAdd={handleAddDefault}
+            onEdit={handleEditDefault}
+            onDelete={handleDeleteDefault}
           />
           <ContextBox />
           <ContentBox />

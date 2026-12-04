@@ -1,19 +1,28 @@
 import { useState } from 'react'
 
 /**
- * Form to add a new default prompt with a name and rules text.
+ * Form to add or edit a default prompt with a name and rules text.
  * @param {object} props - Component props.
- * @param {Function} props.onSave - Called with { name, text } when the form is submitted.
- * @param {Function} props.onCancel - Called when the user cancels adding.
+ * @param {string} [props.initialName=''] - Starting name when editing.
+ * @param {string} [props.initialText=''] - Starting rules text when editing.
+ * @param {string} [props.submitLabel='Save default'] - Label for the submit button.
+ * @param {Function} props.onSave - Called with { name, text } when valid.
+ * @param {Function} props.onCancel - Called when the user cancels.
  * @returns {JSX.Element} The DefaultPromptForm component.
  */
-function DefaultPromptForm({ onSave, onCancel }) {
-  const [name, setName] = useState('')
-  const [text, setText] = useState('')
+function DefaultPromptForm({
+  initialName = '',
+  initialText = '',
+  submitLabel = 'Save default',
+  onSave,
+  onCancel,
+}) {
+  const [name, setName] = useState(initialName)
+  const [text, setText] = useState(initialText)
   const [error, setError] = useState('')
 
   /**
-   * Checks inputs and sends the new default prompt to the parent.
+   * Checks inputs and sends the default prompt data to the parent.
    * @param {Event} event - Form submit event.
    */
   function handleSubmit(event) {
@@ -72,7 +81,7 @@ function DefaultPromptForm({ onSave, onCancel }) {
           type="submit"
           className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
         >
-          Save default
+          {submitLabel}
         </button>
         {onCancel && (
           <button
