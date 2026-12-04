@@ -31,6 +31,43 @@ function createSeedDefaults() {
 }
 
 /**
+ * Checks if an imported JSON object has the expected Prompt Saver backup shape.
+ * @param {*} data - Parsed JSON data from the uploaded file.
+ * @returns {boolean} True if the backup structure is valid.
+ */
+function isValidBackupData(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return false
+  }
+  if (!Array.isArray(data.ps_defaults) || !Array.isArray(data.ps_saved)) {
+    return false
+  }
+  if (!data.ps_settings || typeof data.ps_settings !== 'object' || Array.isArray(data.ps_settings)) {
+    return false
+  }
+
+  const validDefaults = data.ps_defaults.every(
+    (item) =>
+      item &&
+      typeof item === 'object' &&
+      typeof item.id === 'string' &&
+      typeof item.name === 'string' &&
+      typeof item.text === 'string'
+  )
+
+  const validSaved = data.ps_saved.every(
+    (item) =>
+      item &&
+      typeof item === 'object' &&
+      typeof item.id === 'string' &&
+      typeof item.title === 'string' &&
+      typeof item.finalPrompt === 'string'
+  )
+
+  return validDefaults && validSaved
+}
+
+/**
  * Main application component for Prompt Saver.
  * Manages state in localStorage and renders the two-column layout.
  * @returns {JSX.Element} The rendered App component.
@@ -46,6 +83,7 @@ function App() {
   const [context, setContext] = useState('')
   const [toast, setToast] = useState({ message: '', type: 'info' })
   const toastTimerRef = useRef(null)
+  const fileInputRef = useRef(null)
 
   /**
    * Shows a toast message for 2.5 seconds.
@@ -179,15 +217,100 @@ function App() {
 
   const sortedSavedPrompts = [...savedPrompts].sort((a, b) => b.createdAt - a.createdAt)
 
+  /**
+   * Downloads all defaults, saved prompts, and settings as a JSON backup file.
+   */
+  function handleExportBackup() {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      ps_defaults: defaults,
+      ps_saved: savedPrompts,
+      ps_settings: settings,
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'prompt-saver-backup.json'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    showToast('Backup exported!')
+  }
+
+  /**
+   * Reads an uploaded JSON backup file, validates it, and replaces current data after confirmation.
+   * @param {Event} event - File input change event.
+   */
+  async function handleImportBackup(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    try {
+      const rawText = await file.text()
+      const parsed = JSON.parse(rawText)
+
+      if (!isValidBackupData(parsed)) {
+        showToast('Invalid backup file.', 'error')
+        return
+      }
+
+      const confirmed = window.confirm(
+        'This will replace your current default rules, saved prompts, and settings. Continue?'
+      )
+      if (!confirmed) return
+
+      setDefaults(parsed.ps_defaults)
+      setSavedPrompts(parsed.ps_saved)
+      setSettings({
+        selectedDefaultId: parsed.ps_settings.selectedDefaultId || '',
+        useContext: Boolean(parsed.ps_settings.useContext),
+      })
+      showToast('Backup imported!')
+    } catch {
+      showToast('Could not read backup file.', 'error')
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Prompt Saver</h1>
             <p className="text-sm text-slate-500">
               Combine your daily rules with your new task in one click.
             </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Export
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Import
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleImportBackup}
+              className="hidden"
+              aria-label="Import backup JSON file"
+            />
           </div>
         </div>
       </header>
